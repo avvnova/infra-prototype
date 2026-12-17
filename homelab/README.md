@@ -1,7 +1,31 @@
 # Homelab: Debian NAS
 
 A NAS-first Debian 13 (Trixie) server on a Dell OptiPlex Tower, with room to add applications later.
-Core file sharing stays independent of Docker or any other app layer.
+This is a plain Linux server managed declaratively, not a dedicated NAS OS such as OpenMediaVault, so the configuration stays fully under my control.
+
+## Target architecture
+
+```
+            Mac / phone / other clients (LAN)
+                         │
+                SMB3 · SSH · (Cockpit)
+                         │
+┌────────────────────────┴───────────────────────────┐
+│ Debian 13 (bare metal, Dell OptiPlex Tower)        │
+│                                                    │
+│  Core NAS (no dependency on Docker or apps)        │
+│    Samba ── /srv/storage  (data disk, ext4)        │
+│    UFW · OpenSSH · smartd · unattended-upgrades    │
+│    Restic + systemd timers ──┬─ /srv/backups       │
+│                              │  (separate disk)    │
+│                              └─ offsite repo       │
+│                                                    │
+│  Application layer (optional, Phase 6)             │
+│    Docker Compose ── /srv/appdata/<app>            │
+└────────────────────────────────────────────────────┘
+```
+
+Core file sharing stays independent of Docker or any other app layer. If the app layer breaks, the NAS keeps working.
 
 ## Stack
 
@@ -16,7 +40,13 @@ Core file sharing stays independent of Docker or any other app layer.
 | Disk monitoring | smartmontools | 5 |
 | Backups | Restic | 5 |
 | Scheduling | systemd timers | 5 |
-| Everything else | See [`notes/06-future-ideas.md`](notes/06-future-ideas.md) | 6 |
+| Application hosting | Docker Compose | 6 |
+| Web administration (optional) | Cockpit | 6 |
+| Configuration management | Ansible + Git (expanding beyond the Phase 2 baseline) | 6 |
+| Local DNS | Router DNS or Pi-hole | 6 |
+| Observability | Prometheus + Grafana | 6 |
+
+Everything here is free and open source.
 
 ## Roadmap
 
@@ -56,6 +86,11 @@ Check items off only when they're actually done. Record what happened in [`notes
 - [ ] Test backup restoration
 
 **Phase 6: Optional expansion** ([ideas](notes/06-future-ideas.md))
+- [ ] Install Docker Compose
+- [ ] Install Cockpit
+- [ ] Configure local DNS
+- [ ] Introduce Ansible beyond the baseline
+- [ ] Deploy additional applications
 
 ## Layout
 
@@ -70,12 +105,31 @@ homelab/
 
 ## Target filesystem layout on the server
 
-The exact mount points depend on the disks (decided in Phase 1).
+This keeps user data, app data, infrastructure config and backups clearly separated. The exact mount points and filesystems depend on the disks (decided in Phase 1).
 
 ```
-/srv/
-├── storage/      # data disk: documents, photos, projects, ebooks, media, shared
-├── appdata/      # app state, if/when apps are added (Phase 6)
-└── backups/      # separate physical disk for local Restic repo
-/opt/homelab/     # scripts and config that live on the server
+/
+├── etc/
+│   └── samba/
+│       └── smb.conf
+├── srv/
+│   ├── storage/             # dedicated data disk
+│   │   ├── documents/
+│   │   ├── photos/
+│   │   ├── projects/
+│   │   ├── ebooks/
+│   │   ├── media/
+│   │   └── shared/
+│   ├── appdata/             # Phase 6 app state
+│   │   ├── immich/
+│   │   ├── jellyfin/
+│   │   └── monitoring/
+│   └── backups/             # separate physical disk
+└── opt/
+    └── homelab/
+        ├── compose/
+        ├── scripts/
+        └── ansible/
 ```
+
+Samba will be configured to depend on `/srv/storage` being mounted, so it can never write to the boot disk if the data drive fails to mount (see [`notes/04-nas.md`](notes/04-nas.md)).

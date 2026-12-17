@@ -11,7 +11,13 @@ Only after Phases 1-5 are done and backups have been restore-tested. These are i
 
 ## Administration
 
-- **Cockpit** (`apt install cockpit`) for a lightweight web UI on port 9090, LAN only.
+- **Cockpit** gives a lightweight web UI without taking over system configuration the way OpenMediaVault does. It covers metrics, storage, networking, systemd services, logs, package updates and a browser terminal.
+  ```bash
+  sudo apt install cockpit
+  sudo systemctl enable --now cockpit.socket
+  # then browse to https://<nas-ip>:9090
+  ```
+  Restrict it to the LAN: allow 9090/tcp from the LAN subnet only in UFW.
 - **Local DNS:** router DNS first, then Pi-hole or AdGuard Home if it's worth it.
 
 ## Automation

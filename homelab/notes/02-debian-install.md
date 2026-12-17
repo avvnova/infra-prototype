@@ -31,9 +31,13 @@ Connect over Ethernet and boot from the USB with F12.
 ## First login
 
 ```bash
-ip -br addr       # note the IP
-hostnamectl
+ip -br addr       # interfaces and addresses
+ip route          # default gateway
+hostnamectl       # hostname, OS, kernel
+hostname -I       # the IP to SSH to - note it
 ```
+
+The baseline packages (curl, git, vim, htop, tmux, rsync, jq, tree, smartmontools, ufw, unattended-upgrades and so on) are installed by the Ansible playbook. The full list is in [`../ansible/group_vars/nas.yml`](../ansible/group_vars/nas.yml).
 
 ## SSH keys (from the Mac)
 
