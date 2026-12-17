@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+aws_region  = "us-east-1"
+environment = "dev"
+domain_name = "example.com"
+
+enable_database        = false
+db_allowed_cidr_blocks = []

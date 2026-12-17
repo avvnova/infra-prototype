@@ -1,0 +1,45 @@
+# Runs on PRs and pushes to main.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    strategy:
+      fail-fast: false
+      matrix:
+        dir:
+          - modules/dns-zone
+          - modules/static-site
+          - modules/rds-postgres
+          - examples/personal-site
+    uses: ./.github/workflows/terraform-validate.yml
+    with:
+      working-directory: ${{ matrix.dir }}
+
+  ansible:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: homelab/ansible
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible-core
+
+      - name: Install collections
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Syntax check
+        run: ansible-playbook --syntax-check -i inventory.example.ini site.yml

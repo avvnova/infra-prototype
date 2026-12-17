@@ -1,0 +1,42 @@
+# Reusable workflow: call it from any workflow with a working directory.
+# One definition, many consumers, the same pattern a platform team uses
+# to give every service identical checks.
+name: terraform-validate
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing the Terraform configuration
+        required: true
+        type: string
+      terraform-version:
+        description: Terraform CLI version
+        required: false
+        type: string
+        default: "1.9.8"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform-version }}
+
+      - name: Format check
+        run: terraform fmt -check -recursive -diff
+
+      - name: Init (no backend)
+        run: terraform init -backend=false -input=false
+
+      - name: Validate
+        run: terraform validate -no-color
